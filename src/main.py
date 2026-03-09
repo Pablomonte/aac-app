@@ -83,7 +83,11 @@ class AACApp:
         print("  ↗ Arriba + Derecha    = Cuadrante 2 (Superior Der)")
         print("  ↙ Abajo + Izquierda   = Cuadrante 3 (Inferior Izq)")
         print("  ↘ Abajo + Derecha     = Cuadrante 4 (Inferior Der)")
-        print("  👁️ Parpadear          = Seleccionar cuadrante activo")
+        print("\nAcciones:")
+        print("  👁️ Parpadear          = Seleccionar")
+        print("  👁️👁️ Doble parpadeo   = Volver al menú")
+        print("  👍 Asentir (SÍ)        = Seleccionar")
+        print("  👎 Negar (NO)          = Volver al menú")
         print("  👁️👁️ Doble parpadeo   = Volver al menú")
         print("="*60 + "\n")
     
@@ -171,6 +175,19 @@ class AACApp:
         elif gesture == Gesture.DOUBLE_BLINK:
             # Doble parpadeo = volver
             self.window.show_main_menu()
+            
+        elif gesture == Gesture.YES:
+            # Asentir (SÍ) = Seleccionar (alternativa al parpadeo)
+            print("👍 Gesto SÍ detectado - Seleccionando")
+            if hasattr(self.window, 'handle_blink'):
+                self.window.handle_blink()
+            self.voice.speak("Sí", priority=True)
+            
+        elif gesture == Gesture.NO:
+            # Negar (NO) = Volver al menú (alternativa al doble parpadeo)
+            print("👎 Gesto NO detectado - Volviendo")
+            self.window.show_main_menu()
+            self.voice.speak("No", priority=True)
         
         # Actualizar monitor de debug
         if self.debug_monitor:

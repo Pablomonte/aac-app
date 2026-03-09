@@ -22,6 +22,8 @@ class Gesture(Enum):
     NONE = "none"
     BLINK = "blink"
     DOUBLE_BLINK = "double_blink"
+    YES = "yes"  # Asentir
+    NO = "no"    # Negar con la cabeza
 
 @dataclass
 class HeadPose:
@@ -63,9 +65,15 @@ class GestureDetector:
         self.nose_reference = None
         self.calibration_frames = 0
         
+        # Historial de movimientos para detectar SÍ/NO (asentir/negar)
+        self.head_history = []  # Lista de (timestamp, x_offset, y_offset)
+        self.head_history_max = 30  # Guardar últimos 30 frames (~1 segundo)
+        self.yes_no_cooldown = 0
+        
         # Callbacks
         self.on_gesture: Optional[Callable] = None
         self.on_head_move: Optional[Callable] = None
+        self.on_yes_no: Optional[Callable] = None  # Nuevo callback para sí/no
     
     def _setup_face_landmarker(self):
         """Configura el FaceLandmarker de MediaPipe."""
@@ -213,6 +221,14 @@ class GestureDetector:
             # Detectar dirección de cabeza
             head_pose = self._get_head_pose(face_landmarks, frame.shape)
             
+            # Actualizar historial para detección de SÍ/NO
+            self._update_head_history(current_time, head_pose)
+            
+            # Detectar gesto SÍ/NO (asentir/negar)
+            yes_no_gesture = self._detect_yes_no(current_time)
+            if yes_no_gesture != Gesture.NONE:
+                gesture = yes_no_gesture
+            
             # Detectar parpadeo usando puntos de ojos
             # Los índices varían según el modelo de MediaPipe
             # FaceLandmarker 0.10 usa 478 landmarks
@@ -300,10 +316,74 @@ class GestureDetector:
             cv2.putText(frame, gesture_text, (10, 90), 
                        cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 0, 255), 3)
     
+    def _update_head_history(self, timestamp, head_pose):
+        """Actualiza el historial de posiciones de cabeza."""
+        self.head_history.append((timestamp, head_pose.x_offset, head_pose.y_offset))
+        # Mantener solo los últimos N frames
+        if len(self.head_history) > self.head_history_max:
+            self.head_history.pop(0)
+    
+    def _detect_yes_no(self, current_time):
+        """
+        Detecta gestos de SÍ (asentir) o NO (negar) analizando el historial.
+        
+        SÍ = Movimiento vertical rápido (arriba-abajo-arriba)
+        NO = Movimiento horizontal rápido (izq-der-izq)
+        
+        Returns:
+            Gesture.YES, Gesture.NO, o Gesture.NONE
+        """
+        # Verificar cooldown
+        if current_time - self.yes_no_cooldown < 1.0:  # 1 segundo entre gestos sí/no
+            return Gesture.NONE
+        
+        if len(self.head_history) < 10:  # Necesitamos suficiente historial
+            return Gesture.NONE
+        
+        # Analizar últimos frames
+        recent = self.head_history[-15:]  # Últimos 15 frames (~0.5 segundos)
+        
+        x_vals = [h[1] for h in recent]
+        y_vals = [h[2] for h in recent]
+        
+        # Calcular rangos de movimiento
+        x_range = max(x_vals) - min(x_vals)
+        y_range = max(y_vals) - min(y_vals)
+        
+        # Umbral mínimo de movimiento
+        min_movement = 0.15
+        
+        # Detectar SÍ (asentir) - movimiento vertical predominante
+        if y_range > min_movement and y_range > x_range * 1.5:
+            # Verificar patrón: abajo -> arriba -> abajo (o viceversa)
+            y_trend = [y_vals[i] - y_vals[i-1] for i in range(1, len(y_vals))]
+            direction_changes = sum(1 for i in range(1, len(y_trend)) 
+                                   if y_trend[i] * y_trend[i-1] < 0)
+            
+            if direction_changes >= 1:  # Al menos un cambio de dirección
+                self.yes_no_cooldown = current_time
+                print("✓ Gesto detectado: SÍ (asentir)")
+                return Gesture.YES
+        
+        # Detectar NO (negar) - movimiento horizontal predominante
+        if x_range > min_movement and x_range > y_range * 1.5:
+            # Verificar patrón: izq -> der -> izq (o viceversa)
+            x_trend = [x_vals[i] - x_vals[i-1] for i in range(1, len(x_vals))]
+            direction_changes = sum(1 for i in range(1, len(x_trend)) 
+                                   if x_trend[i] * x_trend[i-1] < 0)
+            
+            if direction_changes >= 1:  # Al menos un cambio de dirección
+                self.yes_no_cooldown = current_time
+                print("✗ Gesto detectado: NO (negar)")
+                return Gesture.NO
+        
+        return Gesture.NONE
+    
     def calibrate(self):
         """Reinicia la calibración de la posición de cabeza neutral."""
         self.nose_reference = None
         self.calibration_frames = 0
+        self.head_history.clear()  # Limpiar historial también
         print("Calibración reiniciada. Mantené la cabeza en posición neutral...")
     
     def release(self):

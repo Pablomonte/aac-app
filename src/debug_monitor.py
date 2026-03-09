@@ -164,7 +164,15 @@ class DebugMonitor(QMainWindow):
         
         # Gestos
         if gesture.value != "none":
-            self.gesture_label.setText(f"🎯 {gesture.value.upper()}")
+            # Iconos para diferentes gestos
+            icons = {
+                "blink": "👁️",
+                "double_blink": "👁️👁️",
+                "yes": "👍 SÍ",
+                "no": "👎 NO"
+            }
+            icon = icons.get(gesture.value, "🎯")
+            self.gesture_label.setText(f"{icon} {gesture.value.upper()}")
             self.gesture_label.setStyleSheet("background-color: #ff6b6b; color: white; padding: 10px; border-radius: 5px; font-weight: bold;")
             
             if gesture.value == "blink":
