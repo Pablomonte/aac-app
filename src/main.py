@@ -17,7 +17,7 @@ except ImportError:
     from gui import AACMainWindow as AACMainWindowQuadrants
 
 from detector import GestureDetector, Direction, Gesture
-from voice import VoiceSynthesizer
+from voice_cached import VoiceSynthesizer
 
 
 class AACApp:
@@ -40,6 +40,12 @@ class AACApp:
             language='es',
             slow=False
         )
+        
+        # Precargar vocabulario si se pasa el flag
+        if "--precache" in sys.argv:
+            print("\n📥 Precargando vocabulario...")
+            vocab_path = Path(__file__).parent.parent / "assets" / "vocabulario.json"
+            self.voice.precache_vocabulary(str(vocab_path))
         
         print("Cargando interfaz por cuadrantes...")
         vocab_path = Path(__file__).parent.parent / "assets" / "vocabulario.json"
@@ -88,7 +94,10 @@ class AACApp:
         print("  👁️👁️ Doble parpadeo   = Volver al menú")
         print("  👍 Asentir (SÍ)        = Seleccionar")
         print("  👎 Negar (NO)          = Volver al menú")
-        print("  👁️👁️ Doble parpadeo   = Volver al menú")
+        print("\n💡 Voz:")
+        print("  • Frases precargadas = Funcionan offline")
+        print("  • Frases nuevas = Requieren internet (se guardan en caché)")
+        print("  • Precargar todo: python src/main.py --precache")
         print("="*60 + "\n")
     
     def setup_camera(self):
