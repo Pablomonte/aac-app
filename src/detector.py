@@ -33,7 +33,7 @@ class HeadPose:
 class GestureDetector:
     def __init__(self, 
                  blink_threshold=0.25,
-                 double_blink_time=0.5,
+                 double_blink_time=1.2,  # Aumentado de 0.5 a 1.2 segundos
                  head_threshold=0.15,
                  cooldown=0.3):
         """

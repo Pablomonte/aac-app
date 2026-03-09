@@ -30,8 +30,9 @@ class AACApp:
         print("Inicializando detector de gestos (modo cuadrantes)...")
         self.detector = GestureDetector(
             blink_threshold=0.25,
-            head_threshold=0.12,  # Umbral más bajo para facilitar selección
-            cooldown=0.5  # Más tiempo entre selecciones para evitar errores
+            head_threshold=0.12,      # Umbral más bajo para facilitar selección
+            cooldown=0.5,             # Más tiempo entre selecciones
+            double_blink_time=1.5     # Tiempo para doble parpadeo (1.5 segundos)
         )
         
         print("Inicializando síntesis de voz...")
