@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+
+# Entorno virtual completo
+venv/
+.venv/
+env/
+ENV/
+
+# Archivos de caché
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Modelos grandes (se descargan con script)
+# models/face_landmarker.task  # Comentado porque es necesario
+
+# Datos de Piper (alternativa no usada)
+piper/
+
+# Logs
+*.log
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Archivos temporales
+tmp/
+temp/
+*.tmp
+
+# Documentos de desarrollo (no necesarios para usuarios)
+ANALISIS_PROTO.md
+COMPLETAR_INSTALACION.md
+ESTADO_ACTUAL.md
+README_FINAL.md
+README_GITHUB.md
+RESUMEN_EJECUTIVO.md
+
+# Tests compilados
+__pycache__/

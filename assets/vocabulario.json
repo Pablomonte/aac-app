@@ -1,0 +1,114 @@
+{
+  "categorias": [
+    {
+      "nombre": "Saludos",
+      "color": "#FF6B6B",
+      "frases": [
+        "¡Hola! ¿Cómo estás?",
+        "Buenos días",
+        "Buenas tardes",
+        "Chau, nos vemos",
+        "Gracias",
+        "Por favor"
+      ]
+    },
+    {
+      "nombre": "Emociones",
+      "color": "#4ECDC4",
+      "frases": [
+        "Estoy feliz",
+        "Estoy cansada",
+        "Me duele algo",
+        "Tengo miedo",
+        "Estoy aburrida",
+        "Me gusta eso",
+        "No me gusta",
+        "Estoy emocionada"
+      ]
+    },
+    {
+      "nombre": "Necesidades",
+      "color": "#FFE66D",
+      "frases": [
+        "Tengo sed",
+        "Tengo hambre",
+        "Necesito ir al baño",
+        "Tengo frío",
+        "Tengo calor",
+        "Quiero dormir",
+        "Necesito ayuda",
+        "Estoy cómoda"
+      ]
+    },
+    {
+      "nombre": "Escuela",
+      "color": "#95E1D3",
+      "frases": [
+        "No entiendo",
+        "¿Me puedes ayudar?",
+        "Terminé",
+        "Necesito más tiempo",
+        "¿Qué página?",
+        "Tengo una pregunta",
+        "Quiero participar",
+        "Puedo hacerlo sola"
+      ]
+    },
+    {
+      "nombre": "Amigos",
+      "color": "#F38181",
+      "frases": [
+        "¿Jugamos?",
+        "¿Querés ser mi amiga?",
+        "Me caes bien",
+        "¿Vos qué pensás?",
+        "Contame de vos",
+        "Quiero juntarme",
+        "Eso es divertido",
+        "Te extrañé"
+      ]
+    },
+    {
+      "nombre": "Juegos",
+      "color": "#AA96DA",
+      "frases": [
+        "Quiero jugar",
+        "Mi turno",
+        "Tu turno",
+        "Gané",
+        "Otra vez",
+        "Eso no vale",
+        "Elegí vos",
+        "Yo elijo esto"
+      ]
+    },
+    {
+      "nombre": "Casa",
+      "color": "#FCBAD3",
+      "frases": [
+        "Quiero ver TV",
+        "Poné música",
+        "Quiero leer",
+        "Llámame a mamá",
+        "Llámame a papá",
+        "Quiero salir afuera",
+        "Estoy en mi cuarto",
+        "Gracias por ayudarme"
+      ]
+    },
+    {
+      "nombre": "Sí/No",
+      "color": "#A8D8EA",
+      "frases": [
+        "Sí",
+        "No",
+        "Tal vez",
+        "No sé",
+        "Está bien",
+        "No quiero",
+        "Me da igual",
+        "Esperá un poco"
+      ]
+    }
+  ]
+}
