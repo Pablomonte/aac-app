@@ -1,7 +1,6 @@
 """
-Comunicador AAC - Aplicación principal
-Integra detector de gestos, interfaz gráfica y síntesis de voz.
-Uso: python src/main.py [--debug]
+Comunicador AAC - Versión Cuadrantes (Más Accesible)
+Navegación por 4 zonas grandes en lugar de grilla fina.
 """
 import sys
 import signal
@@ -11,8 +10,13 @@ import cv2
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtCore import QTimer
 
+# Usar la versión de cuadrantes
+try:
+    from gui_cuadrantes import AACMainWindowQuadrants
+except ImportError:
+    from gui import AACMainWindow as AACMainWindowQuadrants
+
 from detector import GestureDetector, Direction, Gesture
-from gui import AACMainWindow
 from voice import VoiceSynthesizer
 
 
@@ -21,76 +25,110 @@ class AACApp:
         self.debug_mode = debug_mode
         self.app = QApplication(sys.argv)
         
-        # Configurar señal de cierre limpio (Ctrl+C)
         signal.signal(signal.SIGINT, self.signal_handler)
         
-        # Inicializar componentes
-        print("Inicializando detector de gestos...")
+        print("Inicializando detector de gestos (modo cuadrantes)...")
         self.detector = GestureDetector(
             blink_threshold=0.25,
-            head_threshold=0.15,
-            cooldown=0.4
+            head_threshold=0.12,  # Umbral más bajo para facilitar selección
+            cooldown=0.5  # Más tiempo entre selecciones para evitar errores
         )
         
         print("Inicializando síntesis de voz...")
         self.voice = VoiceSynthesizer(
-            language='es',  # Código de idioma para gTTS
-            slow=False      # Hablar a velocidad normal
+            language='es',
+            slow=False
         )
         
-        print("Cargando interfaz...")
+        print("Cargando interfaz por cuadrantes...")
         vocab_path = Path(__file__).parent.parent / "assets" / "vocabulario.json"
-        self.window = AACMainWindow(str(vocab_path))
+        self.window = AACMainWindowQuadrants(str(vocab_path))
         
-        # Conectar señales
         self.window.phrase_selected.connect(self.on_phrase_selected)
         
-        # Configurar cámara
         self.cap = None
         self.setup_camera()
         
-        # Crear monitor de debug si está activado
+        # Monitor de debug opcional
         self.debug_monitor = None
         if self.debug_mode:
-            from debug_monitor import DebugMonitor
-            self.debug_monitor = DebugMonitor(self.detector)
-            self.debug_monitor.show()
-            print("✓ Monitor de debug activado")
+            try:
+                from debug_monitor import DebugMonitor
+                self.debug_monitor = DebugMonitor(self.detector)
+                self.debug_monitor.show()
+                print("✓ Monitor de debug activado")
+            except Exception as e:
+                print(f"⚠ No se pudo iniciar monitor: {e}")
         
-        # Timer para procesar frames de cámara
+        # Timer para procesar frames
         self.camera_timer = QTimer()
         self.camera_timer.timeout.connect(self.process_camera_frame)
         self.camera_timer.start(33)  # ~30 FPS
         
-        # Timer para manejar señales del sistema
+        # Timer para señales
         self.signal_timer = QTimer()
         self.signal_timer.timeout.connect(lambda: None)
         self.signal_timer.start(100)
         
-        print("\n=== Comunicador AAC iniciado ===")
-        print("Controles:")
-        print("- Mover cabeza izquierda/derecha: navegar")
-        print("- Parpadear: seleccionar")
-        print("- Doble parpadeo: volver atrás")
-        print("- ESC: salir")
-        if self.debug_mode:
-            print("🔍 Modo DEBUG activado - Monitor visible")
-        print("================================\n")
+        self.current_quadrant = None
+        self.quadrant_start_time = None
+        self.QUADRANT_HOLD_TIME = 0.3  # Tiempo para confirmar selección de cuadrante
+        
+        print("\n" + "="*60)
+        print("🎯 COMUNICADOR AAC - MODO CUADRANTES")
+        print("="*60)
+        print("Navegación:")
+        print("  ↖ Arriba + Izquierda  = Cuadrante 1 (Superior Izq)")
+        print("  ↗ Arriba + Derecha    = Cuadrante 2 (Superior Der)")
+        print("  ↙ Abajo + Izquierda   = Cuadrante 3 (Inferior Izq)")
+        print("  ↘ Abajo + Derecha     = Cuadrante 4 (Inferior Der)")
+        print("  👁️ Parpadear          = Seleccionar cuadrante activo")
+        print("  👁️👁️ Doble parpadeo   = Volver al menú")
+        print("="*60 + "\n")
     
     def setup_camera(self):
         """Configura la cámara web."""
         self.cap = cv2.VideoCapture(0)
         if not self.cap.isOpened():
-            print("Error: No se pudo abrir la cámara")
-            print("Usando modo sin cámara (solo mouse)")
+            print("⚠ No se pudo abrir la cámara - Modo mouse solo")
             self.cap = None
         else:
             self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
             self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-            print("Cámara iniciada correctamente")
+            print("✓ Cámara iniciada")
+    
+    def get_quadrant(self, head_pose):
+        """
+        Determina el cuadrante basado en la dirección de la cabeza.
+        
+        Returns:
+            str: 'tl' (top-left), 'tr' (top-right), 'bl' (bottom-left), 
+                 'br' (bottom-right), o None
+        """
+        x = head_pose.x_offset
+        y = head_pose.y_offset
+        
+        # Umbral para considerar que hay movimiento significativo
+        threshold = 0.08
+        
+        # Si está cerca del centro, no hay cuadrante seleccionado
+        if abs(x) < threshold and abs(y) < threshold:
+            return None
+        
+        # Determinar cuadrante
+        if y < 0:  # Arriba
+            if x < 0:
+                return 'tl'  # Top-left
+            else:
+                return 'tr'  # Top-right
+        else:  # Abajo
+            if x < 0:
+                return 'bl'  # Bottom-left
+            else:
+                return 'br'  # Bottom-right
     
     def process_camera_frame(self):
-        """Procesa cada frame de la cámara."""
+        """Procesa cada frame y maneja navegación por cuadrantes."""
         if self.cap is None:
             return
         
@@ -98,45 +136,65 @@ class AACApp:
         if not ret:
             return
         
-        # Procesar frame con detector
+        # Procesar con detector
         frame, head_pose, gesture = self.detector.process_frame(frame)
         
-        # Manejar gestos
-        self.handle_gestures(head_pose, gesture)
+        # Determinar cuadrante actual
+        quadrant = self.get_quadrant(head_pose)
         
-        # Actualizar monitor de debug si está activo
+        # Manejar cambio de cuadrante con hysteresis (anti-rebote)
+        current_time = cv2.getTickCount() / cv2.getTickFrequency()
+        
+        if quadrant != self.current_quadrant:
+            # Cambio de cuadrante
+            if self.current_quadrant is not None:
+                # Salimos del cuadrante anterior
+                pass
+            
+            self.current_quadrant = quadrant
+            self.quadrant_start_time = current_time
+            
+            # Actualizar UI
+            if hasattr(self.window, 'handle_quadrant'):
+                self.window.handle_quadrant(quadrant)
+        
+        # Manejar gestos
+        if gesture == Gesture.BLINK:
+            # Parpadeo simple = seleccionar
+            if hasattr(self.window, 'handle_blink'):
+                self.window.handle_blink()
+            
+            # Feedback auditivo opcional
+            # self.voice.speak("Seleccionado", priority=True)
+            
+        elif gesture == Gesture.DOUBLE_BLINK:
+            # Doble parpadeo = volver
+            self.window.show_main_menu()
+        
+        # Actualizar monitor de debug
         if self.debug_monitor:
-            # Obtener valor EAR del detector (si está disponible)
             ear_value = getattr(self.detector, 'last_ear_value', 0.3)
             self.debug_monitor.update_frame(frame)
             self.debug_monitor.update_info(head_pose, gesture, ear_value)
-    
-    def handle_gestures(self, head_pose, gesture):
-        """Maneja los gestos detectados."""
-        # Movimiento de cabeza
-        if head_pose.direction == Direction.LEFT:
-            self.window.handle_head_left()
-        elif head_pose.direction == Direction.RIGHT:
-            self.window.handle_head_right()
-        elif head_pose.direction == Direction.UP:
-            self.window.handle_head_up()
-        elif head_pose.direction == Direction.DOWN:
-            self.window.handle_head_down()
-        
-        # Parpadeos
-        if gesture == Gesture.BLINK:
-            self.window.handle_blink()
-        elif gesture == Gesture.DOUBLE_BLINK:
-            self.window.show_main_menu()
+            
+            # Mostrar cuadrante actual en el monitor
+            if quadrant:
+                quad_names = {
+                    'tl': 'Arriba-Izquierda',
+                    'tr': 'Arriba-Derecha', 
+                    'bl': 'Abajo-Izquierda',
+                    'br': 'Abajo-Derecha'
+                }
+                # Podríamos agregar esto al monitor
     
     def on_phrase_selected(self, phrase):
         """Maneja selección de frase."""
-        print(f"Frase seleccionada: {phrase}")
+        print(f"🗣️ Frase: {phrase}")
         self.voice.speak(phrase)
     
     def signal_handler(self, signum, frame):
-        """Maneja señal de cierre."""
-        print("\nCerrando aplicación...")
+        """Maneja Ctrl+C."""
+        print("\n👋 Cerrando...")
         self.cleanup()
         sys.exit(0)
     
@@ -158,7 +216,6 @@ class AACApp:
 
 
 def main():
-    # Verificar si se pasó el flag --debug
     debug_mode = "--debug" in sys.argv or "-d" in sys.argv
     
     app = AACApp(debug_mode=debug_mode)
