@@ -29,7 +29,7 @@ class QuadrantButton(QPushButton):
         self.setMinimumSize(400, 250)
         self.setFont(QFont("Arial", 20, QFont.Weight.Bold))
         self.setStyleSheet(self._get_style(color))
-        self.setWordWrap(True)
+        self.setProperty("wordWrap", True)
     
     def _lighten_color(self, hex_color, percent):
         """Aclara un color hexadecimal."""
